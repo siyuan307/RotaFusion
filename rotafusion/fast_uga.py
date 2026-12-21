@@ -82,7 +82,7 @@ class UpdateAlignedAdam(torch.optim.Adam):
             raise ValueError('Update mode must be uga or split_sum')
         if isinstance(align_every, bool) or not isinstance(align_every, int) or align_every < 1:
             raise ValueError('align_every must be a positive integer')
-        if projection_tol <= 0 or not math.isfinite(projection_tol):
+        if not math.isfinite(projection_tol) or projection_tol <= 0:
             raise ValueError('projection_tol must be finite and positive')
         super().__init__(params, lr=lr, betas=betas, eps=eps)
         self.alignment_config = {'mode': mode, 'align_every': align_every,
@@ -183,7 +183,7 @@ class UpdateAlignedAdam(torch.optim.Adam):
                 normals = torch.stack([torch.cat(row) for row in gradient_rows])
                 metric = torch.cat(metrics)
                 projected, info = project_update(direction, normals, metric, self.alignment_config['projection_tol'])
-                info['raw_gradient_dot'] = float((normals[0].double() @ normals[1].double()))
+                info['raw_gradient_dot'] = float((normals[0].double() * normals[1].double()).sum())
                 info['update_norm_before'] = float(direction.double().norm())
                 info['update_norm_after'] = float(projected.double().norm())
                 if info['projected']:
